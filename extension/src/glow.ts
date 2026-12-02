@@ -3,7 +3,7 @@
  * the agent is actively interacting with a tab, then auto-hidden once idle.
  */
 
-const IDLE_TIMEOUT_MS = 2500;
+const IDLE_TIMEOUT_MS = 20_000;
 
 const glowing = new Set<number>();
 const dragging = new Set<number>();
@@ -40,10 +40,8 @@ export function sendCursorEvent(tabId: number, kind: CursorEventKind, x: number,
   else if (kind === 'up')
     dragging.delete(tabId);
 
-  const wasOn = glowing.has(tabId);
   glowing.add(tabId);
-  if (!wasOn)
-    void notifyTab(tabId, { type: 'gbaGlow', on: true }, true);
+  // Single message activates both the border and the simulated cursor atomically.
   void notifyTab(tabId, { type: 'gbaCursor', kind, x, y }, true);
 
   if (dragging.has(tabId))

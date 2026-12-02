@@ -1,8 +1,13 @@
-// Gemini Browser Agent: content script that draws the Gemini-gradient glow
-// around a tab while the AI agent controls it. Classic script (no imports).
+// Antigravity: content script that draws the Gemini-green border and simulated
+// cursor around a tab while the AI agent actively operates on it.
 (() => {
-  if (window.__geminiBrowserAgentGlow)
+  const VERSION = 2;
+  if (window.__gbaGlowVersion === VERSION)
     return;
+  if (typeof window.__gbaGlowCleanup === 'function')
+    window.__gbaGlowCleanup();
+  document.querySelectorAll('gemini-browser-agent-glow').forEach(el => el.remove());
+  window.__gbaGlowVersion = VERSION;
   window.__geminiBrowserAgentGlow = true;
 
   const STYLE = `
@@ -324,12 +329,19 @@
     dragOrigin = undefined;
   }
 
-  chrome.runtime.onMessage.addListener(message => {
+  const onMessage = message => {
     if (message?.type === 'gbaGlow')
       message.on ? show() : hide();
     else if (message?.type === 'gbaCursor' && typeof message.x === 'number' && typeof message.y === 'number')
       handleCursor(message.kind, message.x, message.y);
-  });
+  };
+
+  chrome.runtime.onMessage.addListener(onMessage);
+
+  window.__gbaGlowCleanup = () => {
+    try { chrome.runtime.onMessage.removeListener(onMessage); } catch {}
+    hide();
+  };
 
   chrome.runtime.sendMessage({ type: 'glowQuery' })
       .then(response => { if (response?.on) show(); })

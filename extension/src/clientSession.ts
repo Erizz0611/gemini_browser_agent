@@ -130,11 +130,12 @@ function cdpMouseKind(type: unknown): CursorEventKind | undefined {
 }
 
 function isActiveInteractionCdp(method: string): boolean {
-  return method === 'Input.dispatchKeyEvent' ||
-    method === 'Input.insertText' ||
-    method === 'Input.dispatchTouchEvent' ||
+  return method.startsWith('Input.') ||
+    method.startsWith('DOM.') ||
+    method.startsWith('Accessibility.') ||
     method === 'Page.navigate' ||
     method === 'Page.reload' ||
-    method === 'DOM.scrollIntoViewIfNeeded' ||
-    method === 'DOM.focus';
+    method === 'Page.captureScreenshot' ||
+    method === 'Runtime.evaluate' ||
+    method === 'Runtime.callFunctionOn';
 }

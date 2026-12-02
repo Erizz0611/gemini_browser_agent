@@ -47,10 +47,10 @@ Lần đầu agent dùng trình duyệt, Chrome sẽ mở trang **connect** đ�
   - Giới hạn: Antigravity không có cổng nào cho bên ngoài gửi lệnh vào, nên **không bắt đầu được task mới từ Chrome**. Hãy giao task trong Antigravity.
 - **Dừng nhiệm vụ:** khi agent đang làm việc, nút gửi trong ô chat biến thành nút ô vuông đỏ, bấm vào để dừng. Ngoài ra còn nút **Dừng** trên nhãn ở đáy tab và phím `Alt+Shift+X`. Khi dừng:
   - extension ngắt agent khỏi mọi tab;
-  - server chặn mọi tool trình duyệt và báo agent dừng task;
+  - extension báo thẳng cho mọi server đang chạy, **kể cả khi side panel đóng**. Server chặn mọi tool trình duyệt và báo agent dừng task, nên agent không tự kết nối lại được dù đã cài token;
   - câu hỏi đang chờ bị huỷ.
 
-  Bấm **Tiếp tục** (góc trái ô chat) để agent dùng trình duyệt trở lại. Khi đó trang connect sẽ hỏi duyệt lại, trừ khi bạn đã cài token.
+  Mở side panel và bấm **Tiếp tục** (góc trái ô chat) để agent dùng trình duyệt trở lại. Khi đó trang connect sẽ hỏi duyệt lại, trừ khi bạn đã cài token.
 - **Viền sáng:** bật khi agent gắn vào tab, tắt khi agent rời tab. Nhãn ở đáy tab ẩn được bằng nút ✕.
 
 ## Tool mà agent thấy

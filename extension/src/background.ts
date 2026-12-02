@@ -22,6 +22,7 @@ import { TabPicker } from './tabPicker';
 import { TabRegistry } from './tabRegistry';
 
 import { isGlowing } from './glow';
+import { stopAllServers } from './serverBridge';
 
 import type { PageMessage, PanelNotice } from './types';
 
@@ -46,16 +47,18 @@ class Extension {
     });
   }
 
-  private async _emergencyStop(): Promise<{ disconnected: number }> {
+  private async _emergencyStop(): Promise<{ disconnected: number, servers: number }> {
     await this._ready;
+    // Tell the MCP servers to block browser tools (works with the side panel closed),
+    // and cut every client off its tabs at the same time.
+    const serversStopped = stopAllServers();
     const disconnected = this._broker.disconnectAll('Emergency stop by the user');
-    // Let an open side panel tell the MCP servers to block further tool calls.
     const notice: PanelNotice = { type: 'emergencyStopTriggered', disconnected };
     chrome.runtime.sendMessage(notice).catch(() => {});
     await chrome.action.setBadgeBackgroundColor({ color: '#d1242f' });
     await chrome.action.setBadgeText({ text: 'STOP' });
     setTimeout(() => void chrome.action.setBadgeText({ text: '' }), 5000);
-    return { disconnected };
+    return { disconnected, servers: await serversStopped };
   }
 
   private async _showManagePage(): Promise<void> {

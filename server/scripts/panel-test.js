@@ -79,6 +79,19 @@ panel.send(JSON.stringify({ type: 'resume' }));
 await sleep(100);
 check(received.filter(m => m.type === 'session').at(-1)?.session.stopped === false, 'resume works');
 
+// One-shot stop, as the extension background sends it with the panel closed:
+// connect, send stop, close right away.
+await new Promise((resolve, reject) => {
+  const ws = new WebSocket(`ws://127.0.0.1:${PORT}`, { origin: ORIGIN });
+  ws.on('open', () => { ws.send(JSON.stringify({ type: 'stop' })); setTimeout(() => { ws.close(); resolve(); }, 100); });
+  ws.on('error', reject);
+});
+await sleep(200);
+const blocked2 = await agent.callTool({ name: 'browser_navigate', arguments: { url: 'https://example.com' } });
+check(blocked2.isError && text(blocked2).includes('EMERGENCY STOP'), 'one-shot stop (panel closed) blocks browser tools');
+panel.send(JSON.stringify({ type: 'resume' }));
+await sleep(100);
+
 panel.close();
 await agent.close();
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');

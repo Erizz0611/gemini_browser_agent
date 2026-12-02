@@ -92,6 +92,14 @@ export class ConnectionBroker {
     this._sessions.get(sessionId)?.close('User disconnected');
   }
 
+  // Gemini Browser Agent: emergency stop closes every client session at once.
+  disconnectAll(reason: string): number {
+    const sessions = [...this._sessions.values()];
+    for (const session of sessions)
+      session.close(reason);
+    return sessions.length;
+  }
+
   status(): SessionStatus[] {
     return [...this._sessions].map(([id, session]) => ({
       id,

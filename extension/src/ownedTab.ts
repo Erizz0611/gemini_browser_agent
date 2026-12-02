@@ -15,6 +15,7 @@
  */
 
 
+import { setGlow } from './glow';
 import type { ClientSession } from './clientSession';
 
 const NON_DEBUGGABLE_SCHEMES = ['chrome:', 'edge:', 'devtools:'];
@@ -113,6 +114,8 @@ export class OwnedTab {
     if (!attached)
       this._announced = false;
     showBadge(this.tabId, attached);
+    // Gemini Browser Agent: glowing border while the agent controls the tab.
+    setGlow(this.tabId, attached);
   }
 
   private async _detachDebugger(): Promise<void> {
@@ -127,7 +130,7 @@ export async function detachDebuggersOfPreviousServiceWorker(): Promise<void> {
     if (tabId === undefined || !attached)
       return;
     // The detach fails for the debugger of another tool, which stays attached.
-    await chrome.debugger.detach({ tabId }).then(() => showBadge(tabId, false), () => {});
+    await chrome.debugger.detach({ tabId }).then(() => { showBadge(tabId, false); setGlow(tabId, false); }, () => {});
   }));
 }
 

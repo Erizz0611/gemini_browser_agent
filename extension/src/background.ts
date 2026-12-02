@@ -21,7 +21,9 @@ import { TabGroupManager } from './tabGroupManager';
 import { TabPicker } from './tabPicker';
 import { TabRegistry } from './tabRegistry';
 
-import type { PageMessage } from './types';
+import { isGlowing } from './glow';
+
+import type { PageMessage, PanelNotice } from './types';
 
 class Extension {
   private _broker: ConnectionBroker;
@@ -36,7 +38,24 @@ class Extension {
     this._picker = new TabPicker(registry, groups);
     this._broker = new ConnectionBroker(registry, groups, this._picker, listeners);
     chrome.runtime.onMessage.addListener(this._onMessage.bind(this));
-    chrome.action.onClicked.addListener(() => void this._showManagePage());
+    // Gemini Browser Agent: the toolbar icon opens the side panel; the manage page is linked from it.
+    void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+    chrome.commands.onCommand.addListener(command => {
+      if (command === 'emergency-stop')
+        void this._emergencyStop();
+    });
+  }
+
+  private async _emergencyStop(): Promise<{ disconnected: number }> {
+    await this._ready;
+    const disconnected = this._broker.disconnectAll('Emergency stop by the user');
+    // Let an open side panel tell the MCP servers to block further tool calls.
+    const notice: PanelNotice = { type: 'emergencyStopTriggered', disconnected };
+    chrome.runtime.sendMessage(notice).catch(() => {});
+    await chrome.action.setBadgeBackgroundColor({ color: '#d1242f' });
+    await chrome.action.setBadgeText({ text: 'STOP' });
+    setTimeout(() => void chrome.action.setBadgeText({ text: '' }), 5000);
+    return { disconnected };
   }
 
   private async _showManagePage(): Promise<void> {
@@ -74,6 +93,12 @@ class Extension {
       case 'keepalive':
         // The message itself resets the idle timer of the service worker.
         return;
+      case 'emergencyStop':
+        return await this._emergencyStop();
+      case 'glowQuery':
+        return { on: isGlowing(senderTabId) };
+      case 'openManagePage':
+        return await this._showManagePage();
     }
   }
 }

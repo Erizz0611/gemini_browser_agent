@@ -52,4 +52,12 @@ export type PageMessage =
   | { type: 'connect', options: SessionOptions, selection: Selection }
   | { type: 'keepalive' }
   | { type: 'getStatus' }
-  | { type: 'disconnect', sessionId: number };
+  | { type: 'disconnect', sessionId: number }
+  // Gemini Browser Agent additions.
+  | { type: 'emergencyStop' }
+  | { type: 'openManagePage' }
+  | { type: 'glowQuery' };
+
+// Sent by the background to the side panel (not handled by the background).
+export type PanelNotice =
+  | { type: 'emergencyStopTriggered', disconnected: number };

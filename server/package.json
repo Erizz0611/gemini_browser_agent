@@ -4,16 +4,22 @@
   "description": "MCP server that lets Antigravity drive the user's real Chrome through the bundled extension",
   "private": true,
   "type": "module",
-  "bin": { "gemini-browser-agent": "src/index.js" },
+  "bin": {
+    "gemini-browser-agent": "src/index.js"
+  },
   "scripts": {
     "start": "node src/index.js",
-    "smoke": "node scripts/smoke-test.js"
+    "smoke": "node scripts/smoke-test.js",
+    "test:panel": "node scripts/panel-test.js"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "license": "Apache-2.0",
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
-    "@playwright/mcp": "0.0.86"
+    "@playwright/mcp": "0.0.86",
+    "ws": "8.23.1"
   },
   "overrides": {
     "playwright": "1.66.0-alpha-2026-12-01",

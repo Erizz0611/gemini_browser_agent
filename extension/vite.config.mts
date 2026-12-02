@@ -29,6 +29,10 @@ export default defineConfig({
           dest: 'icons'
         },
         {
+          src: '../content/glow.js',
+          dest: 'lib'
+        },
+        {
           src: '../../manifest.json',
           dest: '.'
         }
@@ -44,7 +48,7 @@ export default defineConfig({
         emptyOutDir: false,
         minify: false,
         rollupOptions: {
-          input: ['src/ui/connect.html', 'src/ui/manage.html'],
+          input: ['src/ui/connect.html', 'src/ui/manage.html', 'src/ui/sidepanel.html'],
           output: {
             manualChunks: undefined,
             entryFileNames: 'lib/ui/[name].js',

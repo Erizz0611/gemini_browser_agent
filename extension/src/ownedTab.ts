@@ -114,8 +114,9 @@ export class OwnedTab {
     if (!attached)
       this._announced = false;
     showBadge(this.tabId, attached);
-    // Gemini Browser Agent: glowing border while the agent controls the tab.
-    setGlow(this.tabId, attached);
+    // Only turn off glow immediately on detach; glow turns on automatically during active agent actions.
+    if (!attached)
+      setGlow(this.tabId, false);
   }
 
   private async _detachDebugger(): Promise<void> {

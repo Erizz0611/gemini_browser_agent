@@ -16,7 +16,7 @@
 
 
 import { checkCdpMethod } from './cdpPolicy';
-import { sendCursorEvent } from './glow';
+import { pulseGlow, sendCursorEvent } from './glow';
 
 import type { CursorEventKind } from './glow';
 
@@ -87,6 +87,8 @@ export class ClientSession {
           const kind = cdpMouseKind(cdpParams.type);
           if (kind)
             sendCursorEvent(owned.tabId, kind, cdpParams.x, cdpParams.y);
+        } else if (isActiveInteractionCdp(cdpMethod)) {
+          pulseGlow(owned.tabId);
         }
         return await owned.sendCommand(target.sessionId, cdpMethod, cdpParams);
       }
@@ -125,4 +127,14 @@ function cdpMouseKind(type: unknown): CursorEventKind | undefined {
     case 'mouseWheel': return 'wheel';
     default: return undefined;
   }
+}
+
+function isActiveInteractionCdp(method: string): boolean {
+  return method === 'Input.dispatchKeyEvent' ||
+    method === 'Input.insertText' ||
+    method === 'Input.dispatchTouchEvent' ||
+    method === 'Page.navigate' ||
+    method === 'Page.reload' ||
+    method === 'DOM.scrollIntoViewIfNeeded' ||
+    method === 'DOM.focus';
 }

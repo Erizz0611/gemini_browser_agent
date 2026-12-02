@@ -241,7 +241,7 @@ const App: React.FC = () => {
       <header className='header'>
         <div className='brand'>
           <Spark />
-          <span>Gemini Browser Agent</span>
+          <span>Antigravity</span>
         </div>
         <div className='header-actions'>
           <IconButton title='Quản lý kết nối và token' onClick={openManage}>

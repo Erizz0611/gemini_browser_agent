@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Gemini Browser Agent",
+  "name": "Antigravity",
   "version": "0.6.0",
   "description": "Let the Antigravity agent drive your Chrome: live progress, chat and an emergency stop in the side panel. Based on Playwright Extension.",
   "permissions": [
@@ -20,7 +20,7 @@
     "type": "module"
   },
   "action": {
-    "default_title": "Gemini Browser Agent",
+    "default_title": "Antigravity",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",

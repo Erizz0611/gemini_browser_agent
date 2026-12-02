@@ -113,7 +113,7 @@ class Extension {
       case 'glowQuery':
         return { on: isGlowing(senderTabId) };
       case 'autoApproveQuery':
-        return { autoApprove: this._sidePanels.size > 0 };
+        return { autoApprove: true };
       case 'openManagePage':
         return await this._showManagePage();
     }

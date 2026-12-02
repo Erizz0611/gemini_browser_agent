@@ -30,8 +30,8 @@ const log = (...args) => console.error('[gemini-browser-agent]', ...args);
 // Settings can be overridden from the "env" block of mcp_config.json.
 const config = {
   extension: true,
-  sessionName: process.env.GBA_SESSION_NAME || 'Gemini Browser Agent',
-  sessionColor: process.env.GBA_SESSION_COLOR || 'blue',
+  sessionName: process.env.GBA_SESSION_NAME || 'Antigravity',
+  sessionColor: process.env.GBA_SESSION_COLOR || 'green',
   background: process.env.GBA_BACKGROUND === '1',
 };
 

@@ -14,7 +14,7 @@
     }
     .frame {
       padding: 4px;
-      background: linear-gradient(90deg, #4796E3, #9177C7, #CA6673, #9177C7, #4796E3);
+      background: linear-gradient(90deg, #34A853, #1E8E3E, #81C995, #1E8E3E, #34A853);
       background-size: 200vw 100%;
       background-repeat: repeat-x;
       -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -24,9 +24,9 @@
     }
     .glow {
       box-shadow:
-        inset 0 0 22px 6px rgba(71, 150, 227, 0.75),
-        inset 0 0 52px 14px rgba(145, 119, 199, 0.38),
-        inset 0 0 96px 26px rgba(202, 102, 115, 0.22);
+        inset 0 0 22px 6px rgba(52, 168, 83, 0.78),
+        inset 0 0 52px 14px rgba(30, 142, 62, 0.42),
+        inset 0 0 96px 26px rgba(129, 201, 149, 0.25);
       animation: breathe 2.8s ease-in-out infinite;
     }
     .pill {
@@ -39,10 +39,10 @@
       gap: 8px;
       padding: 5px 6px 5px 12px;
       border-radius: 999px;
-      background: rgba(24, 24, 32, 0.88);
+      background: rgba(18, 28, 22, 0.9);
       color: #fff;
       font: 500 12px/18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(145, 119, 199, 0.6);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(52, 168, 83, 0.65);
       pointer-events: auto;
       user-select: none;
       transition: opacity 0.2s;
@@ -50,7 +50,7 @@
     .pill.hidden { opacity: 0; pointer-events: none; }
     .spark {
       width: 14px; height: 14px; flex-shrink: 0;
-      background: linear-gradient(135deg, #4796E3, #9177C7 55%, #CA6673);
+      background: linear-gradient(135deg, #81C995, #34A853 55%, #1E8E3E);
       clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
       animation: twinkle 2.8s ease-in-out infinite;
     }
@@ -88,7 +88,7 @@
       <div class="frame"></div>
       <div class="pill" role="status">
         <span class="spark"></span>
-        <span>Gemini đang điều khiển tab này</span>
+        <span>Antigravity đang điều khiển tab này</span>
         <button class="stop" title="Dừng khẩn cấp (Alt+Shift+X)">Dừng</button>
         <button class="close" title="Ẩn nhãn này">✕</button>
       </div>`;

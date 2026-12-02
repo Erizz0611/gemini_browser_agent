@@ -92,7 +92,7 @@ const ConnectApp: React.FC = () => {
         setStatus(versionError);
         return;
       }
-      setStatus({ type: 'connecting', message: `"${options.clientName}" is trying to connect to Gemini Browser Agent.` });
+      setStatus({ type: 'connecting', message: `"${options.clientName}" is trying to connect to Antigravity.` });
       await chrome.runtime.sendMessage<PageMessage>({ type: 'connectionRequested', mcpRelayUrl: relayUrl! });
 
       const token = params.get('token');

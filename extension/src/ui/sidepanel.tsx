@@ -121,17 +121,9 @@ const toolLabel = (tool: string) => TOOL_LABELS[tool] ?? tool;
 
 // ---------------------------------------------------------------------------
 
-const Spark: React.FC<{ size?: number }> = ({ size = 18 }) => (
-  <svg width={size} height={size} viewBox='0 0 24 24' aria-hidden='true'>
-    <defs>
-      <linearGradient id='gba-spark' x1='0' y1='0' x2='1' y2='1'>
-        <stop offset='0' stopColor='#4796E3' />
-        <stop offset='0.55' stopColor='#9177C7' />
-        <stop offset='1' stopColor='#CA6673' />
-      </linearGradient>
-    </defs>
-    <path fill='url(#gba-spark)' d='M12 0C12.6 6.4 17.6 11.4 24 12C17.6 12.6 12.6 17.6 12 24C11.4 17.6 6.4 12.6 0 12C6.4 11.4 11.4 6.4 12 0Z' />
-  </svg>
+// Extension logo (icons/ is copied next to sidepanel.html).
+const Spark: React.FC<{ size?: number }> = ({ size = 20 }) => (
+  <img src={size > 32 ? 'icons/icon-128.png' : 'icons/icon-48.png'} width={size} height={size} alt='' aria-hidden='true' />
 );
 
 const IconButton: React.FC<{ title: string, onClick: () => void, children: React.ReactNode }> = ({ title, onClick, children }) => (

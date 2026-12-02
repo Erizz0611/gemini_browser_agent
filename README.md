@@ -108,4 +108,4 @@ Extension và server phải cùng phiên bản giao thức. Khi nâng cấp, l�
 
 ## Giấy phép
 
-Mã gốc trong `extension/` thuộc Microsoft, phát hành theo Apache-2.0 (xem `extension/LICENSE`). Các file có ghi chú "Gemini Browser Agent" là phần đã sửa hoặc thêm vào. Icon hiện vẫn là icon của Playwright; nên thay bằng icon riêng nếu phát hành.
+Mã gốc trong `extension/` thuộc Microsoft, phát hành theo Apache-2.0 (xem `extension/LICENSE`). Các file có ghi chú "Gemini Browser Agent" là phần đã sửa hoặc thêm vào. Icon trong `extension/icons/` là logo Antigravity, chỉ dùng cho mục đích cá nhân. Logo này là nhãn hiệu của Google, nên đừng phát hành extension lên Chrome Web Store với icon này.

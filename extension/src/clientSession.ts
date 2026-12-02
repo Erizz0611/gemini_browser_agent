@@ -16,6 +16,9 @@
 
 
 import { checkCdpMethod } from './cdpPolicy';
+import { sendCursorEvent } from './glow';
+
+import type { CursorEventKind } from './glow';
 
 import type { Channel } from './channel';
 import type { OwnedTab } from './ownedTab';
@@ -79,7 +82,13 @@ export class ClientSession {
       case 'chrome.debugger.sendCommand': {
         const [target, cdpMethod, cdpParams] = params;
         checkCdpMethod(cdpMethod);
-        return await this._ownedTab(target).sendCommand(target.sessionId, cdpMethod, cdpParams);
+        const owned = this._ownedTab(target);
+        if (cdpMethod === 'Input.dispatchMouseEvent' && cdpParams && typeof cdpParams.x === 'number' && typeof cdpParams.y === 'number') {
+          const kind = cdpMouseKind(cdpParams.type);
+          if (kind)
+            sendCursorEvent(owned.tabId, kind, cdpParams.x, cdpParams.y);
+        }
+        return await owned.sendCommand(target.sessionId, cdpMethod, cdpParams);
       }
       case 'chrome.tabs.create': {
         const [{ url, active }] = params;
@@ -105,5 +114,15 @@ export class ClientSession {
     if (tab?.session !== this)
       throw new Error(`Tab ${target?.tabId} is not owned by this client`);
     return tab;
+  }
+}
+
+function cdpMouseKind(type: unknown): CursorEventKind | undefined {
+  switch (type) {
+    case 'mouseMoved': return 'move';
+    case 'mousePressed': return 'down';
+    case 'mouseReleased': return 'up';
+    case 'mouseWheel': return 'wheel';
+    default: return undefined;
   }
 }

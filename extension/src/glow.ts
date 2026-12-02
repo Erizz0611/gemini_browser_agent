@@ -36,4 +36,12 @@ async function notifyTab(tabId: number, on: boolean): Promise<void> {
   }
 }
 
+export type CursorEventKind = 'move' | 'down' | 'up' | 'wheel';
+
+export function sendCursorEvent(tabId: number, kind: CursorEventKind, x: number, y: number): void {
+  if (!glowing.has(tabId))
+    return;
+  void chrome.tabs.sendMessage(tabId, { type: 'gbaCursor', kind, x, y }).catch(() => {});
+}
+
 chrome.tabs.onRemoved.addListener(tabId => glowing.delete(tabId));

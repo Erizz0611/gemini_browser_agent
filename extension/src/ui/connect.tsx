@@ -101,7 +101,7 @@ const ConnectApp: React.FC = () => {
         // Like the token path, this page becomes the blank tab of the client.
         const auto = await chrome.runtime.sendMessage<PageMessage>({ type: 'autoApproveQuery' }).catch(() => undefined);
         if (auto?.autoApprove) {
-          await connect({});
+          await connect(auto.selection ?? {});
           return;
         }
         setCandidates(await chrome.runtime.sendMessage<PageMessage>({ type: 'getCandidates' }));

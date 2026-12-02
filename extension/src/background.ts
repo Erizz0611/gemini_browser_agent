@@ -26,21 +26,37 @@ import { stopAllServers } from './serverBridge';
 
 import { SIDE_PANEL_PORT } from './types';
 
-import type { PageMessage, PanelNotice } from './types';
+import type { PageMessage, PanelNotice, Selection } from './types';
 
 class Extension {
+  private _registry: TabRegistry;
   private _broker: ConnectionBroker;
   private _picker: TabPicker;
   private _ready: Promise<unknown>;
+  private _lastActiveWebTab = new Map<number, number>();
 
   constructor() {
     const listeners = new ChromeListeners();
-    const registry = new TabRegistry(listeners);
-    const groups = new TabGroupManager(registry, listeners);
-    this._ready = Promise.all([registry.ready, groups.ready]);
-    this._picker = new TabPicker(registry, groups);
-    this._broker = new ConnectionBroker(registry, groups, this._picker, listeners);
+    this._registry = new TabRegistry(listeners);
+    const groups = new TabGroupManager(this._registry, listeners);
+    this._ready = Promise.all([this._registry.ready, groups.ready]);
+    this._picker = new TabPicker(this._registry, groups);
+    this._broker = new ConnectionBroker(this._registry, groups, this._picker, listeners);
     chrome.runtime.onMessage.addListener(this._onMessage.bind(this));
+    // Track the most recently viewed http(s) tab per window so auto-approve attaches
+    // to the exact tab the user was looking at (never stealing tabs from other windows or sessions).
+    chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
+      void chrome.tabs.get(tabId).then(tab => {
+        if (isWebUrl(tab.url))
+          this._lastActiveWebTab.set(windowId, tabId);
+      }).catch(() => {});
+    });
+    chrome.tabs.onRemoved.addListener(tabId => {
+      for (const [winId, lastId] of this._lastActiveWebTab) {
+        if (lastId === tabId)
+          this._lastActiveWebTab.delete(winId);
+      }
+    });
     // Gemini Browser Agent: the toolbar icon opens the side panel; the manage page is linked from it.
     void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
     chrome.commands.onCommand.addListener(command => {
@@ -113,11 +129,44 @@ class Extension {
       case 'glowQuery':
         return { on: isGlowing(senderTabId) };
       case 'autoApproveQuery':
-        return { autoApprove: true };
+        return { autoApprove: true, selection: await this._pickAutoApproveSelection(senderTabId) };
       case 'openManagePage':
         return await this._showManagePage();
     }
   }
+
+  private async _pickAutoApproveSelection(connectTabId: number | undefined): Promise<Selection> {
+    if (connectTabId === undefined)
+      return {};
+    const connectTab = await chrome.tabs.get(connectTabId).catch(() => undefined);
+    if (!connectTab)
+      return {};
+
+    const isEligible = (tab: chrome.tabs.Tab | undefined): tab is chrome.tabs.Tab =>
+      !!tab &&
+      tab.id !== undefined &&
+      tab.id !== connectTabId &&
+      tab.windowId === connectTab.windowId &&
+      this._registry.isFree(tab.id) &&
+      isWebUrl(tab.url);
+
+    const lastId = this._lastActiveWebTab.get(connectTab.windowId);
+    if (lastId !== undefined) {
+      const lastTab = await chrome.tabs.get(lastId).catch(() => undefined);
+      if (isEligible(lastTab))
+        return { tabIds: [lastTab.id!] };
+    }
+
+    const windowTabs = await chrome.tabs.query({ windowId: connectTab.windowId });
+    const best = windowTabs
+        .filter(isEligible)
+        .sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0))[0];
+    return best ? { tabIds: [best.id!] } : {};
+  }
+}
+
+function isWebUrl(url: string | undefined): boolean {
+  return !!url && (url.startsWith('http://') || url.startsWith('https://'));
 }
 
 new Extension();

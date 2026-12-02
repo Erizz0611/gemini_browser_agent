@@ -1,16 +1,14 @@
 /**
  * Gemini Browser Agent - side panel.
  *
- * Connects to the local MCP server(s) of Gemini Browser Agent over WebSocket
- * (ws://127.0.0.1:17321-17330) and shows:
- *   - what the agent is doing right now and a timeline of its tool calls,
- *   - a chat with the agent (messages, questions from ask_user),
- *   - an emergency stop that blocks the agent and disconnects it from all tabs.
+ * Minimal chat panel. Connects to the local MCP server(s) of Gemini Browser
+ * Agent over WebSocket (ws://127.0.0.1:17321-17330) and shows the chat with the
+ * agent and a compact log of what it does. While the agent is working, the send
+ * button turns into a red square that stops the task.
  */
 
 import React, { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import './colors.css';
 import './sidepanel.css';
 
 import type { PageMessage, PanelNotice } from '../types';
@@ -18,6 +16,8 @@ import type { PageMessage, PanelNotice } from '../types';
 const PORT_FIRST = 17321;
 const PORT_LAST = 17330;
 const SCAN_INTERVAL_MS = 3000;
+// The agent thinks between tool calls; treat it as busy for a while after the last one.
+const BUSY_GRACE_MS = 20_000;
 
 type Activity = {
   id: string;
@@ -118,19 +118,31 @@ const TOOL_LABELS: Record<string, string> = {
 };
 
 const toolLabel = (tool: string) => TOOL_LABELS[tool] ?? tool;
-const clock = (ts: number) => new Date(ts).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-const duration = (ms: number) => ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)}s`;
-
-const STATUS_ICON: Record<Activity['status'], string> = { running: '', done: '✓', error: '✕', stopped: '■' };
 
 // ---------------------------------------------------------------------------
+
+const Spark: React.FC<{ size?: number }> = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox='0 0 24 24' aria-hidden='true'>
+    <defs>
+      <linearGradient id='gba-spark' x1='0' y1='0' x2='1' y2='1'>
+        <stop offset='0' stopColor='#4796E3' />
+        <stop offset='0.55' stopColor='#9177C7' />
+        <stop offset='1' stopColor='#CA6673' />
+      </linearGradient>
+    </defs>
+    <path fill='url(#gba-spark)' d='M12 0C12.6 6.4 17.6 11.4 24 12C17.6 12.6 12.6 17.6 12 24C11.4 17.6 6.4 12.6 0 12C6.4 11.4 11.4 6.4 12 0Z' />
+  </svg>
+);
+
+const IconButton: React.FC<{ title: string, onClick: () => void, children: React.ReactNode }> = ({ title, onClick, children }) => (
+  <button className='icon-button' title={title} aria-label={title} onClick={onClick}>{children}</button>
+);
 
 const App: React.FC = () => {
   const [sessions, dispatch] = useReducer(reducer, {});
   const sockets = useRef(new Map<number, WebSocket>());
   const [selectedPort, setSelectedPort] = useState<number | undefined>();
   const [now, setNow] = useState(Date.now());
-  const [notice, setNotice] = useState<string | undefined>();
 
   // Discover and connect to local servers.
   useEffect(() => {
@@ -178,13 +190,11 @@ const App: React.FC = () => {
       send(port, message);
   };
 
-  // Keyboard shortcut (Alt+Shift+X) handled by the background.
+  // Keyboard shortcut (Alt+Shift+X) and the in-page pill are handled by the background.
   useEffect(() => {
     const listener = (message: PanelNotice) => {
-      if (message?.type === 'emergencyStopTriggered') {
+      if (message?.type === 'emergencyStopTriggered')
         sendAll({ type: 'stop' });
-        setNotice(`Đã dừng khẩn cấp bằng phím tắt. Đã ngắt ${message.disconnected} kết nối.`);
-      }
     };
     chrome.runtime.onMessage.addListener(listener);
     return () => chrome.runtime.onMessage.removeListener(listener);
@@ -193,60 +203,57 @@ const App: React.FC = () => {
   const connected = Object.values(sessions).filter(s => s.connected).sort((a, b) => b.startedAt - a.startedAt);
   const session = connected.find(s => s.port === selectedPort) ?? connected[0];
 
-  const emergencyStop = async () => {
+  const stopTask = () => {
     sendAll({ type: 'stop' });
-    try {
-      const response = await chrome.runtime.sendMessage<PageMessage>({ type: 'emergencyStop' });
-      setNotice(`Đã dừng khẩn cấp. Đã ngắt ${response?.disconnected ?? 0} kết nối với tab.`);
-    } catch {
-      setNotice('Đã gửi lệnh dừng tới agent.');
-    }
+    void chrome.runtime.sendMessage<PageMessage>({ type: 'emergencyStop' }).catch(() => {});
   };
 
   const openManage = () => void chrome.runtime.sendMessage<PageMessage>({ type: 'openManagePage' });
 
+  const cycleSession = () => {
+    if (connected.length < 2 || !session)
+      return;
+    const index = connected.indexOf(session);
+    setSelectedPort(connected[(index + 1) % connected.length].port);
+  };
+
   return (
     <div className='panel'>
-      <header className='panel-header'>
+      <header className='header'>
         <div className='brand'>
-          <span className={'dot ' + (connected.length ? 'dot-on' : 'dot-off')} />
-          <span className='brand-name'>Gemini Browser Agent</span>
+          <Spark />
+          <span>Gemini Browser Agent</span>
         </div>
-        <button className='link-button' onClick={openManage} title='Quản lý kết nối và token'>Kết nối</button>
+        <div className='header-actions'>
+          <IconButton title='Quản lý kết nối và token' onClick={openManage}>
+            <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+              <path d='M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7' />
+              <path d='M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7' />
+            </svg>
+          </IconButton>
+        </div>
       </header>
 
-      <button className='stop-button' onClick={emergencyStop} title='Alt+Shift+X'>
-        <span className='stop-square' /> DỪNG KHẨN CẤP
-      </button>
-      <div className='stop-hint'>Phím tắt: Alt+Shift+X. Agent bị ngắt khỏi mọi tab và bị chặn dùng trình duyệt.</div>
-
-      {notice && (
-        <div className='notice' onClick={() => setNotice(undefined)}>{notice}</div>
-      )}
-
-      {connected.length > 1 && (
-        <div className='session-tabs'>
-          {connected.map(s => (
-            <button key={s.port} className={'session-tab' + (s === session ? ' active' : '')} onClick={() => setSelectedPort(s.port)}>
-              {s.name} <span className='muted'>:{s.port}</span>
-            </button>
-          ))}
+      {session ? (
+        <Conversation session={session} now={now} send={message => send(session.port, message)} />
+      ) : (
+        <div className='empty'>
+          <Spark size={28} />
+          <div>Giao task trong Antigravity, tiến trình sẽ hiện ở đây.</div>
         </div>
       )}
 
-      {session ? <SessionView session={session} now={now} send={message => send(session.port, message)} /> : <EmptyState />}
+      <Composer
+        session={session}
+        sessionCount={connected.length}
+        now={now}
+        send={message => session && send(session.port, message)}
+        onStop={stopTask}
+        onCycleSession={cycleSession}
+      />
     </div>
   );
 };
-
-const EmptyState: React.FC = () => (
-  <div className='empty'>
-    <div className='empty-title'>Chưa có agent nào kết nối</div>
-    <div className='muted'>
-      Giao task dùng trình duyệt cho agent trong Antigravity. Panel tự kết nối khi MCP server <code>gemini-browser-agent</code> chạy.
-    </div>
-  </div>
-);
 
 // ---------------------------------------------------------------------------
 
@@ -254,7 +261,7 @@ type TimelineItem =
   | { kind: 'activity', ts: number, activity: Activity }
   | { kind: 'chat', ts: number, message: ChatMessage };
 
-const SessionView: React.FC<{ session: Session, now: number, send: (message: object) => void }> = ({ session, now, send }) => {
+const Conversation: React.FC<{ session: Session, now: number, send: (message: object) => void }> = ({ session, now, send }) => {
   const scroller = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
 
@@ -265,9 +272,6 @@ const SessionView: React.FC<{ session: Session, now: number, send: (message: obj
     ];
     return items.sort((a, b) => a.ts - b.ts);
   }, [session.activities, session.chat]);
-
-  const running = [...session.activities].reverse().find(a => a.status === 'running');
-  const pendingAsk = session.chat.find(m => m.kind === 'ask' && m.status === 'pending');
 
   useEffect(() => {
     const el = scroller.current;
@@ -281,116 +285,128 @@ const SessionView: React.FC<{ session: Session, now: number, send: (message: obj
       stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
   };
 
-  return (
-    <>
-      {session.stopped ? (
-        <div className='stopped-banner'>
-          <div><strong>Agent đang bị dừng.</strong> Mọi thao tác trình duyệt đều bị chặn.</div>
-          <button className='resume-button' onClick={() => send({ type: 'resume' })}>Tiếp tục</button>
-        </div>
-      ) : (
-        <div className={'now-card' + (running ? ' busy' : '')}>
-          {running ? (
-            <>
-              <span className='spinner' />
-              <div className='now-text'>
-                <div><strong>{toolLabel(running.tool)}</strong> <span className='muted'>{duration(now - running.startedAt)}</span></div>
-                {running.detail && <div className='detail'>{running.detail}</div>}
-              </div>
-            </>
-          ) : (
-            <div className='muted'>Đang chờ, chưa làm gì.</div>
-          )}
-        </div>
-      )}
-
-      <div className='timeline' ref={scroller} onScroll={onScroll}>
-        {timeline.length === 0 && <div className='muted center'>Tiến trình và tin nhắn sẽ hiện ở đây.</div>}
-        {timeline.map(item => item.kind === 'activity'
-          ? <ActivityRow key={item.activity.id} activity={item.activity} now={now} />
-          : <ChatBubble key={item.message.id} message={item.message} send={send} />)}
+  if (!timeline.length) {
+    return (
+      <div className='empty'>
+        <Spark size={28} />
+        <div>Đã kết nối với <b>{session.name}</b>. Đang chờ agent bắt đầu.</div>
       </div>
+    );
+  }
 
-      <Composer pendingAsk={pendingAsk} send={send} />
-    </>
+  return (
+    <div className='conversation' ref={scroller} onScroll={onScroll}>
+      {timeline.map(item => item.kind === 'activity'
+        ? <ActivityLine key={item.activity.id} activity={item.activity} now={now} />
+        : <Message key={item.message.id} message={item.message} send={send} />)}
+    </div>
   );
 };
 
-const ActivityRow: React.FC<{ activity: Activity, now: number }> = ({ activity, now }) => {
-  const elapsed = (activity.endedAt ?? now) - activity.startedAt;
+const ActivityLine: React.FC<{ activity: Activity, now: number }> = ({ activity }) => {
+  const icon = activity.status === 'running' ? <span className='spinner' />
+    : activity.status === 'error' ? <span className='mark error'>!</span>
+      : activity.status === 'stopped' ? <span className='mark error'>■</span>
+        : <span className='mark'>✓</span>;
   return (
-    <details className={'activity status-' + activity.status}>
-      <summary>
-        <span className='activity-icon'>{activity.status === 'running' ? <span className='spinner small' /> : STATUS_ICON[activity.status]}</span>
-        <span className='activity-label'>{toolLabel(activity.tool)}</span>
-        <span className='activity-detail'>{activity.detail}</span>
-        <span className='activity-time'>{duration(elapsed)}</span>
-      </summary>
-      <div className='activity-body'>
-        <div><span className='muted'>Tool:</span> <code>{activity.tool}</code> · {clock(activity.startedAt)}</div>
-        {activity.detail && <div className='wrap'>{activity.detail}</div>}
-        {activity.summary && <div className='wrap muted'>{activity.summary}</div>}
-      </div>
-    </details>
+    <div className={'activity' + (activity.status === 'error' ? ' is-error' : '')} title={activity.summary || activity.tool}>
+      {icon}
+      <span className='activity-label'>{toolLabel(activity.tool)}</span>
+      {activity.detail && <span className='activity-detail'>{activity.detail}</span>}
+    </div>
   );
 };
 
-const ChatBubble: React.FC<{ message: ChatMessage, send: (message: object) => void }> = ({ message, send }) => {
+const Message: React.FC<{ message: ChatMessage, send: (message: object) => void }> = ({ message, send }) => {
   if (message.from === 'system')
-    return <div className='system-line'>{message.text}</div>;
+    return <div className='system'>{message.text}</div>;
 
   if (message.kind === 'ask') {
     const pending = message.status === 'pending';
     const answer = (text: string) => send({ type: 'answer', askId: message.askId, text });
     return (
-      <div className={'ask-card' + (pending ? ' pending' : '')}>
-        <div className='ask-title'>Agent hỏi bạn</div>
-        <div className='wrap'>{message.text}</div>
+      <div className={'ask' + (pending ? ' pending' : '')}>
+        <div className='text'>{message.text}</div>
         {pending ? (
           <div className='ask-actions'>
-            <button className='btn btn-primary' onClick={() => answer('Đồng ý')}>Đồng ý</button>
-            <button className='btn' onClick={() => answer('Không đồng ý')}>Không</button>
-            <span className='muted small'>hoặc gõ câu trả lời bên dưới</span>
+            <button className='chip primary' onClick={() => answer('Đồng ý')}>Đồng ý</button>
+            <button className='chip' onClick={() => answer('Không đồng ý')}>Không</button>
           </div>
         ) : (
-          <div className='muted small'>{{ answered: 'Đã trả lời', expired: 'Hết thời gian chờ', cancelled: 'Đã huỷ', pending: '' }[message.status ?? 'pending']}</div>
+          <div className='meta'>{{ answered: 'Đã trả lời', expired: 'Hết thời gian chờ', cancelled: 'Đã huỷ', pending: '' }[message.status ?? 'pending']}</div>
         )}
       </div>
     );
   }
 
-  const mine = message.from === 'user';
-  return (
-    <div className={'bubble-row ' + (mine ? 'mine' : 'theirs')}>
-      <div className='bubble'>
-        <div className='wrap'>{message.text}</div>
-        <div className='bubble-meta'>
-          {clock(message.ts)}
-          {mine && !message.answerTo && (message.delivered ? ' · agent đã nhận' : ' · chờ agent đọc')}
+  if (message.from === 'user') {
+    return (
+      <div className='user-row'>
+        <div className='user-bubble'>
+          <div className='text'>{message.text}</div>
+          {!message.answerTo && !message.delivered && <div className='meta'>chờ agent đọc</div>}
         </div>
       </div>
-    </div>
-  );
+    );
+  }
+
+  return <div className='agent text'>{message.text}</div>;
 };
 
-const Composer: React.FC<{ pendingAsk?: ChatMessage, send: (message: object) => void }> = ({ pendingAsk, send }) => {
+// ---------------------------------------------------------------------------
+
+const Composer: React.FC<{
+  session?: Session,
+  sessionCount: number,
+  now: number,
+  send: (message: object) => void,
+  onStop: () => void,
+  onCycleSession: () => void,
+}> = ({ session, sessionCount, now, send, onStop, onCycleSession }) => {
   const [text, setText] = useState('');
+  const input = useRef<HTMLTextAreaElement>(null);
+
+  const pendingAsk = session?.chat.find(m => m.kind === 'ask' && m.status === 'pending');
+  const running = session && [...session.activities].reverse().find(a => a.status === 'running');
+  const last = session?.activities[session.activities.length - 1];
+  const lastAt = last ? (last.endedAt ?? now) : 0;
+  const busy = !!session && !session.stopped && (!!running || !!pendingAsk || now - lastAt < BUSY_GRACE_MS);
+  const hasText = !!text.trim();
+
+  useEffect(() => {
+    const el = input.current;
+    if (!el)
+      return;
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+  }, [text]);
+
   const submit = () => {
     const value = text.trim();
-    if (!value)
+    if (!value || !session)
       return;
-    if (pendingAsk)
-      send({ type: 'answer', askId: pendingAsk.askId, text: value });
-    else
-      send({ type: 'chat', text: value });
+    send(pendingAsk ? { type: 'answer', askId: pendingAsk.askId, text: value } : { type: 'chat', text: value });
     setText('');
   };
+
+  let status: React.ReactNode;
+  if (!session)
+    status = <span className='status muted'>Chưa kết nối</span>;
+  else if (session.stopped)
+    status = <button className='status-button' onClick={() => send({ type: 'resume' })}>Đã dừng · <b>Tiếp tục</b></button>;
+  else if (running)
+    status = <span className='status'><span className='spinner small' />{toolLabel(running.tool)}…</span>;
+  else
+    status = <span className='status muted'>{busy ? 'Đang làm việc…' : 'Sẵn sàng'}</span>;
+
   return (
     <div className='composer'>
       <textarea
+        ref={input}
         value={text}
-        placeholder={pendingAsk ? 'Trả lời câu hỏi của agent…' : 'Nhắn cho agent (agent đọc ở thao tác kế tiếp)…'}
-        rows={2}
+        rows={1}
+        disabled={!session}
+        placeholder={pendingAsk ? 'Trả lời câu hỏi của agent…' : 'Nhắn cho agent…'}
         onChange={e => setText(e.target.value)}
         onKeyDown={e => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -399,7 +415,27 @@ const Composer: React.FC<{ pendingAsk?: ChatMessage, send: (message: object) => 
           }
         }}
       />
-      <button className='btn btn-primary send-button' onClick={submit} disabled={!text.trim()}>Gửi</button>
+      <div className='composer-bar'>
+        <div className='composer-left'>{status}</div>
+        <div className='composer-right'>
+          {session && (
+            <button className='session-name' onClick={onCycleSession} title={sessionCount > 1 ? 'Đổi phiên' : `Cổng ${session.port}`}>
+              {session.name}{sessionCount > 1 ? ` (${sessionCount})` : ''}
+            </button>
+          )}
+          {busy && !hasText ? (
+            <button className='round-button stop' onClick={onStop} title='Dừng nhiệm vụ (Alt+Shift+X)' aria-label='Dừng nhiệm vụ'>
+              <span className='stop-square' />
+            </button>
+          ) : (
+            <button className='round-button send' onClick={submit} disabled={!hasText || !session} title='Gửi' aria-label='Gửi'>
+              <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' strokeLinejoin='round'>
+                <path d='M12 19V5M5 12l7-7 7 7' />
+              </svg>
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 };

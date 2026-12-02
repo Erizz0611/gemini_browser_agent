@@ -2,8 +2,8 @@
 
 Cho agent của **Antigravity** điều khiển **Chrome thật của bạn** (giữ nguyên tài khoản đã đăng nhập). Kèm theo:
 
-- **Side Panel trong Chrome**: xem AI đang làm gì theo thời gian thực, chat với agent, trả lời câu hỏi của agent.
-- **Nút dừng khẩn cấp**: trên side panel, trên nhãn ở đáy tab, và phím tắt `Alt+Shift+X`.
+- **Side Panel trong Chrome** (giao diện chat tối giản): xem AI đang làm gì, chat với agent, trả lời câu hỏi của agent.
+- **Nút dừng**: nút ô vuông đỏ trong ô chat khi agent đang làm việc, nút **Dừng** trên nhãn ở đáy tab, và phím tắt `Alt+Shift+X`.
 - **Viền sáng màu Gemini** (xanh dương → tím → hồng) quanh tab đang bị AI điều khiển.
 
 ```
@@ -39,18 +39,18 @@ Lần đầu agent dùng trình duyệt, Chrome sẽ mở trang **connect** đ�
 
 ## Sử dụng
 
-- **Mở side panel:** bấm icon extension trên thanh công cụ. Panel tự tìm server đang chạy (cổng 17321–17330), nên mỗi phiên Antigravity hiện thành một tab riêng.
-- **Tiến trình:** ô trên cùng cho biết agent đang làm gì và đã chạy bao lâu. Bên dưới là dòng thời gian các thao tác (mở trang, nhấn, gõ chữ…); bấm vào một dòng để xem chi tiết.
+- **Mở side panel:** bấm icon extension trên thanh công cụ. Panel tự tìm server đang chạy (cổng 17321–17330). Nếu có nhiều phiên Antigravity, bấm vào tên phiên trong ô chat để đổi phiên.
+- **Tiến trình:** mỗi thao tác của agent (mở trang, nhấn, gõ chữ…) hiện thành một dòng nhỏ xen giữa các tin nhắn. Rê chuột vào dòng để xem kết quả. Góc trái ô chat cho biết agent đang làm gì.
 - **Chat:**
   - Tin bạn gõ được đính kèm vào kết quả của tool trình duyệt kế tiếp, nên agent đọc được ngay khi đang làm việc.
   - Agent dùng `send_user_message` để báo tiến độ, và `ask_user` để hỏi bạn trước khi làm thao tác rủi ro. Câu hỏi hiện kèm nút **Đồng ý** / **Không**.
   - Giới hạn: Antigravity không có cổng nào cho bên ngoài gửi lệnh vào, nên **không bắt đầu được task mới từ Chrome**. Hãy giao task trong Antigravity.
-- **Dừng khẩn cấp:** bấm nút đỏ trên panel, nút **Dừng** trên nhãn ở đáy tab, hoặc phím `Alt+Shift+X`. Khi dừng:
+- **Dừng nhiệm vụ:** khi agent đang làm việc, nút gửi trong ô chat biến thành nút ô vuông đỏ, bấm vào để dừng. Ngoài ra còn nút **Dừng** trên nhãn ở đáy tab và phím `Alt+Shift+X`. Khi dừng:
   - extension ngắt agent khỏi mọi tab;
   - server chặn mọi tool trình duyệt và báo agent dừng task;
   - câu hỏi đang chờ bị huỷ.
 
-  Bấm **Tiếp tục** trên panel để agent dùng trình duyệt trở lại. Khi đó trang connect sẽ hỏi duyệt lại, trừ khi bạn đã cài token.
+  Bấm **Tiếp tục** (góc trái ô chat) để agent dùng trình duyệt trở lại. Khi đó trang connect sẽ hỏi duyệt lại, trừ khi bạn đã cài token.
 - **Viền sáng:** bật khi agent gắn vào tab, tắt khi agent rời tab. Nhãn ở đáy tab ẩn được bằng nút ✕.
 
 ## Tool mà agent thấy

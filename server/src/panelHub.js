@@ -226,7 +226,7 @@ export class PanelHub extends EventEmitter {
     for (const activity of this.activities) {
       if (activity.status === 'running') this.finishActivity(activity.id, 'stopped', 'Stopped by the user');
     }
-    this.addSystemMessage(`⛔ ${reason}. Browser tools are blocked until you press Resume.`);
+    this.addSystemMessage('Đã dừng nhiệm vụ. Agent không dùng được trình duyệt cho tới khi bạn bấm Tiếp tục.');
     this._broadcast({ type: 'session', session: this._sessionInfo() });
     this.log('EMERGENCY STOP:', reason);
     this.emit('stop', reason);
@@ -235,7 +235,7 @@ export class PanelHub extends EventEmitter {
   resume() {
     if (!this.stopped) return;
     this.stopped = false;
-    this.addSystemMessage('▶ Resumed. The agent may use the browser again.');
+    this.addSystemMessage('Đã tiếp tục. Agent dùng được trình duyệt trở lại.');
     this._broadcast({ type: 'session', session: this._sessionInfo() });
     this.emit('resume');
   }

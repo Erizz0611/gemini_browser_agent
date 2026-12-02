@@ -86,7 +86,7 @@ const ManageApp: React.FC = () => {
       {!connections.length && (
         <div className='card'>
           <div className='status-banner empty'>
-            No clients are connected. To connect a client, start the Playwright CLI or the Playwright MCP server with the --extension flag.
+            No clients are connected. Give Antigravity a browser task; its gemini-browser-agent MCP server connects here.
           </div>
         </div>
       )}

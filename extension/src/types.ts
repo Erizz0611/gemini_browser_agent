@@ -56,7 +56,11 @@ export type PageMessage =
   // Gemini Browser Agent additions.
   | { type: 'emergencyStop' }
   | { type: 'openManagePage' }
-  | { type: 'glowQuery' };
+  | { type: 'glowQuery' }
+  | { type: 'autoApproveQuery' };
+
+// Name of the runtime port that an open side panel keeps to the background.
+export const SIDE_PANEL_PORT = 'gba-sidepanel';
 
 // Sent by the background to the side panel (not handled by the background).
 export type PanelNotice =

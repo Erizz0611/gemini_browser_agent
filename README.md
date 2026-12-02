@@ -35,7 +35,11 @@ Cần có Node.js bản 20 trở lên, Chrome và Antigravity.
    ```
 4. Khởi động lại Antigravity, hoặc refresh MCP servers.
 
-Lần đầu agent dùng trình duyệt, Chrome sẽ mở trang **connect** để bạn duyệt kết nối và chọn tab cho agent. Muốn bỏ qua bước duyệt: mở side panel, bấm **Kết nối**, copy token rồi thêm `"PLAYWRIGHT_MCP_EXTENSION_TOKEN": "<token>"` vào `env` ở trên. Token là bí mật, đừng commit nó.
+Khi agent cần dùng trình duyệt, Chrome mở trang **connect**:
+- **Nếu side panel đang mở:** kết nối được tự cho phép, không hiện hộp thoại. Trang connect trở thành tab riêng của agent (có viền sáng, nằm trong nhóm tab của agent). Muốn agent làm việc trên một tab có sẵn, kéo tab đó vào nhóm tab của agent.
+- **Nếu side panel đóng:** hộp thoại hiện ra để bạn bấm Allow và chọn tab.
+
+Lưu ý: khi side panel mở, mọi chương trình trên máy kết nối qua extension đều được cho phép tự động, nên chỉ mở panel khi bạn đang dùng agent. Muốn bỏ qua bước duyệt: mở side panel, bấm **Kết nối**, copy token rồi thêm `"PLAYWRIGHT_MCP_EXTENSION_TOKEN": "<token>"` vào `env` ở trên. Token là bí mật, đừng commit nó.
 
 ## Sử dụng
 

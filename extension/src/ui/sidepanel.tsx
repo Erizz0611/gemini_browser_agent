@@ -11,6 +11,8 @@ import React, { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './sidepanel.css';
 
+import { SIDE_PANEL_PORT } from '../types';
+
 import type { PageMessage, PanelNotice } from '../types';
 
 const PORT_FIRST = 17321;
@@ -170,6 +172,31 @@ const App: React.FC = () => {
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
+  }, []);
+
+  // Tell the background that the panel is open (connections are then approved
+  // without the dialog). Reconnect when the service worker restarts.
+  useEffect(() => {
+    let port: chrome.runtime.Port | undefined;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let closed = false;
+    const open = () => {
+      try {
+        port = chrome.runtime.connect({ name: SIDE_PANEL_PORT });
+        port.onDisconnect.addListener(() => {
+          if (!closed)
+            retry = setTimeout(open, 1000);
+        });
+      } catch {
+        retry = setTimeout(open, 1000);
+      }
+    };
+    open();
+    return () => {
+      closed = true;
+      clearTimeout(retry);
+      port?.disconnect();
+    };
   }, []);
 
   const send = (port: number, message: object) => {

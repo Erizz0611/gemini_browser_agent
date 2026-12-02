@@ -92,11 +92,18 @@ const ConnectApp: React.FC = () => {
         setStatus(versionError);
         return;
       }
-      setStatus({ type: 'connecting', message: `"${options.clientName}" is trying to connect to the Playwright Extension.` });
+      setStatus({ type: 'connecting', message: `"${options.clientName}" is trying to connect to Gemini Browser Agent.` });
       await chrome.runtime.sendMessage<PageMessage>({ type: 'connectionRequested', mcpRelayUrl: relayUrl! });
 
       const token = params.get('token');
       if (!token) {
+        // Gemini Browser Agent: while the side panel is open, approve without the dialog.
+        // Like the token path, this page becomes the blank tab of the client.
+        const auto = await chrome.runtime.sendMessage<PageMessage>({ type: 'autoApproveQuery' }).catch(() => undefined);
+        if (auto?.autoApprove) {
+          await connect({});
+          return;
+        }
         setCandidates(await chrome.runtime.sendMessage<PageMessage>({ type: 'getCandidates' }));
         return;
       }

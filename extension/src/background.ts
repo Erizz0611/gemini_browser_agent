@@ -24,6 +24,8 @@ import { TabRegistry } from './tabRegistry';
 import { isGlowing } from './glow';
 import { stopAllServers } from './serverBridge';
 
+import { SIDE_PANEL_PORT } from './types';
+
 import type { PageMessage, PanelNotice } from './types';
 
 class Extension {
@@ -45,7 +47,17 @@ class Extension {
       if (command === 'emergency-stop')
         void this._emergencyStop();
     });
+    // An open side panel keeps a port to the background; while one is open,
+    // connection requests are approved without the dialog.
+    chrome.runtime.onConnect.addListener(port => {
+      if (port.name !== SIDE_PANEL_PORT)
+        return;
+      this._sidePanels.add(port);
+      port.onDisconnect.addListener(() => this._sidePanels.delete(port));
+    });
   }
+
+  private _sidePanels = new Set<chrome.runtime.Port>();
 
   private async _emergencyStop(): Promise<{ disconnected: number, servers: number }> {
     await this._ready;
@@ -100,6 +112,8 @@ class Extension {
         return await this._emergencyStop();
       case 'glowQuery':
         return { on: isGlowing(senderTabId) };
+      case 'autoApproveQuery':
+        return { autoApprove: this._sidePanels.size > 0 };
       case 'openManagePage':
         return await this._showManagePage();
     }

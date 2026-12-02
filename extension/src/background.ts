@@ -142,6 +142,14 @@ class Extension {
     if (!connectTab)
       return {};
 
+    // Priority 1: reuse an existing unclaimed "Antigravity" tab group in the same window first.
+    const { groups } = await this._picker.candidates();
+    const existingGroup = groups.find(g =>
+      g.tabs.some(t => t.windowId === connectTab.windowId) &&
+      /antigravity/i.test(g.title));
+    if (existingGroup)
+      return { groupId: existingGroup.id };
+
     const isEligible = (tab: chrome.tabs.Tab | undefined): tab is chrome.tabs.Tab =>
       !!tab &&
       tab.id !== undefined &&
